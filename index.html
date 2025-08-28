@@ -1,0 +1,216 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Present Tense Quiz</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', Arial, sans-serif;
+            background: linear-gradient(135deg, #f6d365, #fda085);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #333;
+        }
+        .quiz-container {
+            max-width: 700px;
+            background: #fff;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+            text-align: center;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        h1 {
+            color: #e67e22;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.1);
+        }
+        .question {
+            font-size: 1.4em;
+            margin: 20px 0;
+            color: #2c3e50;
+        }
+        input[type="text"] {
+            padding: 10px;
+            font-size: 1.1em;
+            width: 200px;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            margin: 10px 0;
+            transition: border-color 0.3s;
+        }
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #e67e22;
+        }
+        button {
+            background: #3498db;
+            color: white;
+            padding: 12px 25px;
+            font-size: 1.2em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 10px;
+            transition: background 0.3s, transform 0.2s;
+        }
+        button:hover {
+            background: #2980b9;
+            transform: scale(1.05);
+        }
+        #result {
+            margin-top: 20px;
+            font-size: 1.3em;
+            font-weight: bold;
+        }
+        .correct { color: #27ae60; }
+        .incorrect { color: #c0392b; }
+        .progress {
+            font-size: 1em;
+            color: #7f8c8d;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-container">
+        <h1>Present Tense Quiz</h1>
+        <div class="progress" id="progress"></div>
+        <div class="question" id="question"></div>
+        <input type="text" id="answer" placeholder="Type your answer here">
+        <div>
+            <button onclick="checkAnswer()">Submit Answer</button>
+            <button onclick="nextQuestion()" id="nextBtn" style="display: none;">Next Question</button>
+        </div>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const quizData = [
+            { question: "The boys _____ (play) ball in the yard.", answer: "play" },
+            { question: "She _____ (wash) her hands with soap.", answer: "washes" },
+            { question: "The bird _____ (fly) high in the sky.", answer: "flies" },
+            { question: "You _____ (eat) lunch at noon.", answer: "eat" },
+            { question: "He _____ (fix) the old toy car.", answer: "fixes" },
+            { question: "Water _____ (flow) down the hill.", answer: "flows" },
+            { question: "The girl _____ (study) her book.", answer: "studies" },
+            { question: "Dogs _____ (bark) at the big cat.", answer: "bark" },
+            { question: "It _____ (rain) on wet days.", answer: "rains" },
+            { question: "We _____ (walk) to the park together.", answer: "walk" },
+            { question: "The man _____ (watch) the small bird.", answer: "watches" },
+            { question: "They _____ (jump) on the soft bed.", answer: "jump" },
+            { question: "Milk _____ (come) from the cow.", answer: "comes" },
+            { question: "The bee _____ (buzz) near the flower.", answer: "buzzes" },
+            { question: "I _____ (read) a fun book.", answer: "read" },
+            { question: "He _____ (try) the new game.", answer: "tries" },
+            { question: "She _____ (cry) when she falls.", answer: "cries" },
+            { question: "The box _____ (hold) many toys.", answer: "holds" },
+            { question: "Cats _____ (sleep) all day long.", answer: "sleep" },
+            { question: "The baby _____ (carry) his soft toy.", answer: "carries" }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+
+        function loadQuestion() {
+            const questionElement = document.getElementById('question');
+            const progressElement = document.getElementById('progress');
+            const resultElement = document.getElementById('result');
+            const answerInput = document.getElementById('answer');
+            const nextBtn = document.getElementById('nextBtn');
+
+            questionElement.textContent = quizData[currentQuestion].question;
+            progressElement.textContent = `Question ${currentQuestion + 1} of ${quizData.length}`;
+            resultElement.textContent = '';
+            answerInput.value = '';
+            answerInput.focus();
+            nextBtn.style.display = 'none';
+        }
+
+        function checkAnswer() {
+            const answerInput = document.getElementById('answer').value.trim().toLowerCase();
+            const resultElement = document.getElementById('result');
+            const nextBtn = document.getElementById('nextBtn');
+
+            if (answerInput === quizData[currentQuestion].answer) {
+                score++;
+                resultElement.innerHTML = '<span class="correct">Correct!</span>';
+            } else {
+                resultElement.innerHTML = `<span class="incorrect">Incorrect. The right answer is "${quizData[currentQuestion].answer}".</span>`;
+            }
+            nextBtn.style.display = 'inline-block';
+            document.getElementById('answer').disabled = true;
+        }
+
+        function nextQuestion() {
+            currentQuestion++;
+            const resultElement = document.getElementById('result');
+            const answerInput = document.getElementById('answer');
+
+            if (currentQuestion < quizData.length) {
+                loadQuestion();
+            } else {
+                const quizContainer = document.getElementsByClassName('quiz-container')[0];
+                quizContainer.innerHTML = `
+                    <h1>Quiz Complete!</h1>
+                    <div class="result">You got ${score} out of ${quizData.length} correct!</div>
+                    <button onclick="location.reload()">Try Again</button>
+                `;
+            }
+            answerInput.disabled = false;
+        }
+
+        // Load the first question when the page loads
+        window.onload = loadQuestion;
+    </script>
+</body>
+</html>
